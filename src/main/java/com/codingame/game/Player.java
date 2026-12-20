@@ -9,6 +9,7 @@ public class Player extends AbstractMultiplayerPlayer {
     private final List<Unit> units = new ArrayList<>();
     private Text scoreText;
     private Text statusText;
+    private Text messageText;
 
     @Override
     public int getExpectedOutputLines() {
@@ -53,5 +54,13 @@ public class Player extends AbstractMultiplayerPlayer {
 
     public void setStatusText(Text statusText) {
         this.statusText = statusText;
+    }
+
+    public Text getMessageText() {
+        return messageText;
+    }
+
+    public void setMessageText(Text messageText) {
+        this.messageText = messageText;
     }
 }

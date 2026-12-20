@@ -9,7 +9,7 @@
   <!-- END -->
   <!-- BEGIN level2 -->
   <div style="color: #7cc576; background-color: rgba(124, 197, 118,.1); padding: 20px; margin-bottom: 15px; text-align: left">
-    <p style="margin-bottom: 0"><b>Wood 2 League:</b> You now command <b>2 units</b> on larger arenas (up to <const>13</const>&times;<const>11</const>) and unlock the <action>BOMB</action> ability (range &le; <const>2</const>, cooldown <const>2</const>) to degrade floor tiles and collapse bridges!</p>
+    <p style="margin-bottom: 0"><b>Wood 2 League:</b> You now command <b>2 units</b> on larger arenas (up to <const>13</const>&times;<const>11</const>) and unlock the <action>BOMB</action> ability (range &le; <const>2</const>, cooldown <const>2</const>) to degrade floor tiles and collapse bridges to isolate enemy units!</p>
   </div>
   <!-- END -->
   <!-- BEGIN level3 -->
@@ -35,41 +35,46 @@
   <div class="statement-section statement-rules">
     <h1><span class="icon icon-rules">&nbsp;</span><span>Rules</span></h1>
     <div class="statement-rules-content">
-      <p>The game is played on a rotationally symmetric odd-sized <var>width</var>&times;<var>height</var> grid. Coordinates follow the standard grid convention: <var>x</var> increases to the right, <var>y</var> increases downwards, and <const>(0, 0)</const> is the top-left corner. Each tile is one of:</p>
+      <p>The game is played on a rotationally symmetric odd-sized grid. Coordinates follow the standard grid convention: <var>x</var> increases to the right, <var>y</var> increases downwards, and <const>(0, 0)</const> is the top-left corner. Each tile is one of:</p>
       <ul>
         <!-- BEGIN level1 -->
-        <li><const>0</const>: Void abyss (impassable; units cannot voluntarily move onto a <const>0</const> tile).</li>
+        <li><const>0</const>: Void abyss, impassable; units cannot voluntarily move onto it.</li>
         <li><const>1</const>, <const>2</const>, <const>3</const>: Walkable floor tile (tile integrity values have no effect in Wood 3, as tiles do not crumble in this division).</li>
         <!-- END -->
         <!-- BEGIN level2 level3 -->
-        <li><const>0</const>: Void abyss (impassable; units cannot voluntarily move onto a <const>0</const> tile, and any unit ending up on a <const>0</const> tile is eliminated).</li>
+        <li><const>0</const>: Void abyss, impassable; units cannot voluntarily move onto it.</li>
         <li><const>1</const>, <const>2</const>, <const>3</const>: Walkable floor tile with its current structural integrity.</li>
         <!-- END -->
-        <li><const>#</const>: Indestructible pillar (impassable obstacle).</li>
+        <li><const>#</const>: Pillar, impassable and indestructible by <action>BOMB</action>.</li>
       </ul>
 
       <h3 style="font-size: 16px; font-weight: 700; padding-top: 10px">Turn Resolution Order</h3>
       <ol>
-        <li><b>Simultaneous Movement (<action>MOVE</action> <var>x</var> <var>y</var> or <action>WAIT</action>):</b> Each unit takes <const>1</const> orthogonal step along the shortest walkable path toward (<var>x</var>, <var>y</var>), never voluntarily stepping onto void (<const>0</const>) or pillar (<const>#</const>) tiles. If two units attempt to enter the same tile or swap positions, or if a unit's step is blocked by a stationary unit, the blocked units stay in place.</li>
+        <li><b>Cooldown Tick:</b> At the start of each turn, every alive unit with <var>cooldown</var> &gt; <const>0</const> has its <var>cooldown</var> decreased by <const>1</const>. Cooldowns newly set during the turn do not decrease until the following turn.</li>
+        <li><b>Simultaneous Movement (<action>MOVE</action> <var>x</var> <var>y</var> or <action>WAIT</action>):</b> Each unit takes <const>1</const> orthogonal step along the shortest walkable path toward (<var>x</var>, <var>y</var>), never voluntarily stepping onto void (<const>0</const>) or pillar (<const>#</const>) tiles. If two units attempt to enter the same tile or swap positions, or if a unit attempts to enter a tile occupied by a stationary unit, the movements are cancelled.</li>
         <!-- BEGIN level3 -->
-        <li><b>Tactical Push (<action>PUSH</action> <var>tx</var> <var>ty</var>):</b> All <action>PUSH</action> commands are first validated against post-movement positions (checking <var>cooldown</var> = <const>0</const> and that (<var>tx</var>, <var>ty</var>) is orthogonally adjacent to the acting unit, i.e. Manhattan distance <const>1</const>), and every valid pusher immediately has its <var>cooldown</var> set to <const>2</const>. Recorded pushes are then executed in unit ID order (Player 0's units, then Player 1's units). Any unit at (<var>tx</var>, <var>ty</var>) &mdash; friendly or opposing (pushing a friendly unit can move it an extra tile in the same turn) &mdash; is pushed <const>1</const> tile away in the pushing direction:
+        <li><b>Tactical Push (<action>PUSH</action> <var>tx</var> <var>ty</var>):</b> All <action>PUSH</action> commands are first validated against post-movement positions, checking that <var>cooldown</var> = <const>0</const> and that (<var>tx</var>, <var>ty</var>) is orthogonally adjacent to the acting unit (i.e. Manhattan distance <const>1</const>). Every valid pusher immediately has its <var>cooldown</var> set to <const>2</const>. Validated pushes are then executed in pushing unit ID order (Player 0's units, then Player 1's units). Any unit at (<var>tx</var>, <var>ty</var>), whether friendly or opposing, is pushed <const>1</const> tile away in the pushing direction. Pushing a friendly unit can therefore move it an extra tile in the same turn:
           <ul>
             <li>If pushed into the void (<const>0</const>) or outside the grid, the pushed unit is <b>eliminated</b>. If it belonged to the opponent, the pusher gains <b>+<const>15</const> bonus points</b>!</li>
             <li>If pushed into a pillar (<const>#</const>) or another unit, the target stays in place and its <var>cooldown</var> increases by <const>2</const> (stunned).</li>
           </ul>
-          Because all pushes are validated before effects are applied, if two adjacent units push each other on the same turn, both pushes are executed (and if either is slammed into an obstacle, its <var>cooldown</var> increases from <const>2</const> to <const>4</const>).
+          Because all pushes are validated before effects are applied, if two adjacent units push each other on the same turn, both pushes are executed. If either is slammed into an obstacle, its <var>cooldown</var> increases from <const>2</const> to <const>4</const>.
         </li>
         <!-- END -->
         <!-- BEGIN level2 level3 -->
-        <li><b>Tile Demolition (<action>BOMB</action> <var>tx</var> <var>ty</var>):</b> If <var>cooldown</var> is <const>0</const> and the acting unit's Manhattan distance to (<var>tx</var>, <var>ty</var>) is <const>1</const> or <const>2</const>, reduces the integrity of floor tile (<var>tx</var>, <var>ty</var>) by <const>1</const> and sets the acting unit's <var>cooldown</var> to <const>2</const>. If multiple units bomb the same tile on the same turn, the integrity reductions are cumulative. If integrity reaches <const>0</const>, the tile collapses into void: any beacon on it is destroyed and any unit standing on it is <b>eliminated</b>!</li>
+        <li><b>Tile Demolition (<action>BOMB</action> <var>tx</var> <var>ty</var>):</b> If <var>cooldown</var> is <const>0</const> and the acting unit's Manhattan distance to (<var>tx</var>, <var>ty</var>) is <const>1</const> or <const>2</const>, reduces the integrity of floor tile (<var>tx</var>, <var>ty</var>) by <const>1</const> and sets the acting unit's <var>cooldown</var> to <const>2</const>. If multiple units bomb the same tile on the same turn, the integrity reductions are cumulative.</li>
         <!-- END -->
         <!-- BEGIN level3 -->
-        <li><b>Chrono-Storm Ring Collapse:</b> Every <const>20</const> turns (starting at turn <const>20</const>), the outermost active ring of the arena degrades. A ring at edge-depth <var>k</var> consists of all tiles with <const>min(x, width - 1 - x, y, height - 1 - y) = k</const>, starting at <var>k</var> = <const>0</const> on turn <const>20</const> and increasing by <const>1</const> every <const>20</const> turns up to <var>k</var> = <const>min(width, height) / 2 - 2</const> (<const>3</const> waves on height <const>9</const>, <const>4</const> waves on height <const>11</const>, and <const>5</const> waves up to turn <const>100</const> on <const>13</const>&times;<const>13</const>, preserving a central sanctuary of at least <const>3</const>&times;<const>3</const> tiles). On that ring:
+        <li><b>Chrono-Storm Ring Collapse:</b> The outermost ring of the arena, defined by the edge-depth <var>k</var>, degrades in successive waves at <const>20</const>-turn intervals.<br>A ring at edge-depth <var>k</var> consists of all tiles where <const>min(<var>x</var>, <var>width</var> - 1 - <var>x</var>, <var>y</var>, <var>height</var> - 1 - <var>y</var>) = <var>k</var></const>.<br>Degradation begins at <var>k</var> = <const>0</const> on turn <const>20</const>, with <var>k</var> increasing by <const>1</const> per wave, up to <const><var>k</var> = min(<var>width</var>, <var>height</var>) / 2 - 2</const>, rounded down.<br>This results in <const>3</const>, <const>4</const> and <const>5</const> waves on arenas of heights <const>9</const>, <const>11</const> and <const>13</const>, respectively, preserving a central sanctuary of at least <const>3</const>&times;<const>3</const> tiles.<br>On the affected ring:
           <ul>
-            <li>Each floor tile (<const>1</const>&ndash;<const>3</const>) loses <const>1</const> integrity, collapsing into void (<const>0</const>) if it reaches <const>0</const>.</li>
+            <li>Each floor tile (<const>1</const>&ndash;<const>3</const>) loses <const>1</const> integrity.</li>
             <li>Each pillar (<const>#</const>) is cracked by the storm and turns into a walkable floor tile of integrity <const>1</const>.</li>
           </ul>
+          A tile can be degraded by both <action>BOMB</action> and Chrono-Storm on the same turn.
         </li>
+        <!-- END -->
+        <!-- BEGIN level2 level3 -->
+        <li><b>Tile Collapse:</b> Whenever a tile's integrity reaches <const>0</const> (from <action>BOMB</action> or Chrono-Storm), it collapses into void (<const>0</const>): any beacon on it is destroyed and any unit standing on it is <b>eliminated</b>!</li>
         <!-- END -->
         <!-- BEGIN level1 -->
         <li><b>Beacon Capture &amp; Scoring:</b> A unit standing on an active Chrono-Beacon captures it for its owner. Once captured, the beacon remains under that player's control even after the unit leaves the tile, until an opposing unit stands on it (transferring ownership). At the end of each turn, each player gains:
@@ -86,14 +91,20 @@
           <!-- END -->
         </li>
       </ol>
-      <p><b>Unexecutable Actions:</b> Syntactically valid actions that cannot be executed do not cause defeat:</p>
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 10px">Unexecutable Actions</h3>
+      <p>Syntactically valid actions that cannot be executed do not cause defeat (each unit's line accepts at most one movement command and one optional special action; submitting duplicate commands or both <action>BOMB</action> and <action>PUSH</action> on the same line is a syntax error and causes defeat):</p>
       <ul>
         <li><action>MOVE</action> outside the grid, to an adjacent void (<const>0</const>) or pillar (<const>#</const>) tile, or to a tile occupied by a friendly or opposing unit that does not vacate it: ignored (the unit stays in place).</li>
-        <!-- BEGIN level2 level3 -->
-        <li><action>BOMB</action> while <var>cooldown</var> &gt; <const>0</const>, outside the grid, or outside Manhattan distance <const>1</const>&ndash;<const>2</const>: ignored (does not trigger cooldown). Targeting a pillar (<const>#</const>) or void (<const>0</const>) tile within range while <var>cooldown</var> = <const>0</const> has no effect on the tile, but still sets <var>cooldown</var> to <const>2</const>.</li>
+        <!-- BEGIN level1 -->
+        <li>Attempting to use <action>BOMB</action> or <action>PUSH</action> in Wood 3: ignored.</li>
+        <!-- END -->
+        <!-- BEGIN level2 -->
+        <li><action>BOMB</action> while <var>cooldown</var> &gt; <const>0</const>, outside the grid, or outside Manhattan distance <const>1</const>&ndash;<const>2</const>: ignored. Targeting a pillar (<const>#</const>) or void (<const>0</const>) tile within range while <var>cooldown</var> = <const>0</const> has no effect on the tile, but still sets <var>cooldown</var> to <const>2</const>.</li>
+        <li>Attempting to use <action>PUSH</action> in Wood 2: ignored.</li>
         <!-- END -->
         <!-- BEGIN level3 -->
-        <li><action>PUSH</action> while <var>cooldown</var> &gt; <const>0</const> or not at Manhattan distance <const>1</const>: ignored (does not trigger cooldown). Targeting a tile with no unit at Manhattan distance <const>1</const> while <var>cooldown</var> = <const>0</const> has no board effect, but still sets <var>cooldown</var> to <const>2</const>. Pushing a unit into a pillar (<const>#</const>) or another unit is valid (as described above, the target stays in place and its <var>cooldown</var> increases by <const>2</const>).</li>
+        <li><action>BOMB</action> while <var>cooldown</var> &gt; <const>0</const>, outside the grid, or outside Manhattan distance <const>1</const>&ndash;<const>2</const>: ignored. Targeting a pillar (<const>#</const>) or void (<const>0</const>) tile within range while <var>cooldown</var> = <const>0</const> has no effect on the tile, but still sets <var>cooldown</var> to <const>2</const>.</li>
+        <li><action>PUSH</action> while <var>cooldown</var> &gt; <const>0</const>, outside the grid, or not at Manhattan distance <const>1</const>: ignored. Targeting a tile with no unit at Manhattan distance <const>1</const> while <var>cooldown</var> = <const>0</const> has no board effect, but still sets <var>cooldown</var> to <const>2</const>.</li>
         <!-- END -->
       </ul>
 
@@ -133,7 +144,7 @@
 
   <!-- PROTOCOL -->
   <div class="statement-section statement-protocol">
-    <h1><span class="icon icon-protocol">&nbsp;</span><span>Game Input &amp; Output</span></h1>
+    <h1><span class="icon icon-protocol">&nbsp;</span><span>Game Protocol</span></h1>
     <div class="blk">
       <div class="title">Initialization Input</div>
       <div class="text">
@@ -144,7 +155,7 @@
       <div class="title">Input for One Game Turn</div>
       <div class="text">
         <p><span class="statement-lineno">Line 1:</span> an integer <var>turn</var>, the current turn number (<const>1</const> to <const>120</const>).</p>
-        <p><span class="statement-lineno">Next <var>height</var> lines:</span> a string <var>row</var> of <var>width</var> characters representing one row of the grid (<const>0</const> for void, <const>1</const>&ndash;<const>3</const> for floor tile integrity, or <const>#</const> for an indestructible pillar).</p>
+        <p><span class="statement-lineno">Next <var>height</var> lines:</span> a string <var>row</var> of <var>width</var> characters representing one row of the grid (<const>0</const> for void, <const>1</const>&ndash;<const>3</const> for floor tile integrity, or <const>#</const> for a pillar).</p>
         <p><span class="statement-lineno">Next line:</span> an integer <var>unitCount</var>, the total number of alive units on the grid.</p>
         <p><span class="statement-lineno">Next <var>unitCount</var> lines:</span> 5 space-separated integers <var>unitId</var>, <var>owner</var>, <var>x</var>, <var>y</var> and <var>cooldown</var>:</p>
         <ul>
@@ -196,19 +207,25 @@
       <div class="title">Constraints</div>
       <div class="text">
         <!-- BEGIN level1 -->
-        <var>width</var> &isin; {<const>9</const>, <const>11</const>}, <var>height</var> &isin; {<const>9</const>, <const>11</const>} (<const>9</const>&times;<const>9</const>, <const>11</const>&times;<const>9</const>, or <const>11</const>&times;<const>11</const>)<br>
-        <var>unitCount</var> = <const>2</const> (<const>1</const> per player, fixed)<br>
-        <var>beaconCount</var> &isin; {<const>5</const>, <const>7</const>} (<const>5</const> on <const>9</const>&times;<const>9</const>, <const>7</const> on <const>11</const>&times;<const>9</const> / <const>11</const>&times;<const>11</const>, fixed during the match)<br>
+        <var>width</var> &isin; {<const>9</const>, <const>11</const>}<br>
+        <var>height</var> &isin; {<const>9</const>, <const>11</const>}<br>
+        <var>width</var> &ge; <var>height</var><br>
+        Both players start with <const>1</const> unit.<br>
+        <var>beaconCount</var> starts at <const>5</const> or <const>7</const> depending on arena size.<br>
         <!-- END -->
         <!-- BEGIN level2 -->
-        <var>width</var> &isin; {<const>9</const>, <const>11</const>, <const>13</const>}, <var>height</var> &isin; {<const>9</const>, <const>11</const>} (<const>9</const>&times;<const>9</const>, <const>11</const>&times;<const>9</const>, <const>11</const>&times;<const>11</const>, <const>13</const>&times;<const>9</const>, or <const>13</const>&times;<const>11</const>)<br>
-        <const>2</const> &le; <var>unitCount</var> &le; <const>4</const> (fixed at <const>4</const> at start: <const>2</const> per player)<br>
-        <const>0</const> &le; <var>beaconCount</var> &le; <const>9</const> (starts at <const>5</const>, <const>7</const>, or <const>9</const> depending on arena size)<br>
+        <var>width</var> &isin; {<const>9</const>, <const>11</const>, <const>13</const>}<br>
+        <var>height</var> &isin; {<const>9</const>, <const>11</const>}<br>
+        <var>width</var> &ge; <var>height</var><br>
+        Both players start with <const>2</const> units.<br>
+        <var>beaconCount</var> starts at <const>5</const>, <const>7</const> or <const>9</const> depending on arena size.<br>
         <!-- END -->
         <!-- BEGIN level3 -->
-        <var>width</var> &isin; {<const>9</const>, <const>11</const>, <const>13</const>}, <var>height</var> &isin; {<const>9</const>, <const>11</const>, <const>13</const>} (<const>9</const>&times;<const>9</const>, <const>11</const>&times;<const>9</const>, <const>11</const>&times;<const>11</const>, <const>13</const>&times;<const>9</const>, <const>13</const>&times;<const>11</const>, or <const>13</const>&times;<const>13</const>)<br>
-        <const>2</const> &le; <var>unitCount</var> &le; <const>8</const> (starts at <const>4</const>, <const>6</const>, or <const>8</const> depending on arena size: <const>2</const>, <const>3</const>, or <const>4</const> per player)<br>
-        <const>0</const> &le; <var>beaconCount</var> &le; <const>9</const> (starts at <const>5</const>, <const>7</const>, or <const>9</const> depending on arena size)<br>
+        <var>width</var> &isin; {<const>9</const>, <const>11</const>, <const>13</const>}<br>
+        <var>height</var> &isin; {<const>9</const>, <const>11</const>, <const>13</const>}<br>
+        <var>width</var> &ge; <var>height</var><br>
+        Both players start with <const>2</const>, <const>3</const> or <const>4</const> units depending on arena size.<br>
+        <var>beaconCount</var> starts at <const>5</const>, <const>7</const> or <const>9</const> depending on arena size.<br>
         <!-- END -->
         Response time for first turn &le; <const>1000</const> ms<br>
         Response time for one turn &le; <const>50</const> ms<br>

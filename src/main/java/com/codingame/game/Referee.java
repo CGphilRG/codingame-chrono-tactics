@@ -39,7 +39,7 @@ public class Referee extends AbstractReferee {
     private Text turnText;
     private Text stormText;
     private final Rectangle[] stormBands = new Rectangle[4];
-    private Sprite fxExplosionPool;
+    private final List<Sprite> fxExplosionPool = new ArrayList<>();
     private Sprite fxPushPool;
     private int leagueLevel;
     private int cellSize = 76;
@@ -125,7 +125,18 @@ public class Referee extends AbstractReferee {
             .setLineColor(0x3a4a6b)
             .setZIndex(-5);
 
-        // Title & Turn Counter (Font size >= 36px per guidelines)
+        // Title & Turn Counter with dark backing panels for legibility
+        graphicEntityModule.createRectangle()
+            .setX(960 - 230)
+            .setY(14)
+            .setWidth(460)
+            .setHeight(104)
+            .setFillColor(0x0b1020)
+            .setAlpha(0.86)
+            .setLineWidth(2)
+            .setLineColor(0x3a4a6b)
+            .setZIndex(19);
+
         graphicEntityModule.createText("CHRONO-TACTICS")
             .setX(960)
             .setY(42)
@@ -133,8 +144,6 @@ public class Referee extends AbstractReferee {
             .setFontFamily("Lato")
             .setFontSize(44)
             .setFillColor(0xffffff)
-            .setStrokeThickness(4)
-            .setStrokeColor(0x000000)
             .setZIndex(20);
 
         turnText = graphicEntityModule.createText("TURN 0 / " + MAX_TURNS)
@@ -144,8 +153,6 @@ public class Referee extends AbstractReferee {
             .setFontFamily("Lato")
             .setFontSize(36)
             .setFillColor(0xffffff)
-            .setStrokeThickness(4)
-            .setStrokeColor(0x000000)
             .setZIndex(20);
 
         // Player HUD panels
@@ -157,7 +164,7 @@ public class Referee extends AbstractReferee {
                 .setX(hudX - 180)
                 .setY(180)
                 .setWidth(360)
-                .setHeight(320)
+                .setHeight(355)
                 .setFillColor(0x182030)
                 .setAlpha(0.88)
                 .setLineWidth(4)
@@ -201,6 +208,16 @@ public class Referee extends AbstractReferee {
                 .setFillColor(0xaad4ff)
                 .setZIndex(12);
             p.setStatusText(statusTxt);
+
+            Text msgTxt = graphicEntityModule.createText("")
+                .setX(hudX)
+                .setY(498)
+                .setAnchor(0.5)
+                .setFontFamily("Lato")
+                .setFontSize(22)
+                .setFillColor(0xcbd5e1)
+                .setZIndex(12);
+            p.setMessageText(msgTxt);
         }
 
         // Board Tiles (< 170 sprites across up to 13x13)
@@ -273,14 +290,16 @@ public class Referee extends AbstractReferee {
             updateUnitTooltip(u);
         }
 
-        // Reusable FX sprites (to avoid creating entities during turns!)
-        fxExplosionPool = graphicEntityModule.createSprite()
-            .setImage("explosion.png")
-            .setAnchor(0.5)
-            .setBaseWidth(explosionSize)
-            .setBaseHeight(explosionSize)
-            .setVisible(false)
-            .setZIndex(15);
+        // Reusable FX sprites (pool of 8 explosions so simultaneous bombs all render)
+        for (int i = 0; i < 8; i++) {
+            fxExplosionPool.add(graphicEntityModule.createSprite()
+                .setImage("explosion.png")
+                .setAnchor(0.5)
+                .setBaseWidth(explosionSize)
+                .setBaseHeight(explosionSize)
+                .setVisible(false)
+                .setZIndex(15));
+        }
 
         fxPushPool = graphicEntityModule.createSprite()
             .setImage("push_fx.png")
@@ -301,6 +320,16 @@ public class Referee extends AbstractReferee {
                     .setVisible(false)
                     .setZIndex(6);
             }
+            graphicEntityModule.createRectangle()
+                .setX(960 - 330)
+                .setY(1014)
+                .setWidth(660)
+                .setHeight(52)
+                .setFillColor(0x0b1020)
+                .setAlpha(0.86)
+                .setLineWidth(2)
+                .setLineColor(0xff9f1c)
+                .setZIndex(19);
             stormText = graphicEntityModule.createText("CHRONO-STORM: RING k=0 IN 20 TURNS")
                 .setX(960)
                 .setY(1040)
@@ -308,8 +337,6 @@ public class Referee extends AbstractReferee {
                 .setFontFamily("Lato")
                 .setFontSize(30)
                 .setFillColor(0xffd166)
-                .setStrokeThickness(4)
-                .setStrokeColor(0x000000)
                 .setZIndex(20);
         }
     }
@@ -378,7 +405,7 @@ public class Referee extends AbstractReferee {
             s.setVisible(true)
                 .setImage("pillar.png")
                 .setAlpha(1.0);
-            tooltipModule.setTooltipText(s, String.format("(%d, %d) Indestructible Pillar (#)", x, y));
+            tooltipModule.setTooltipText(s, String.format("(%d, %d) Pillar (#)", x, y));
         } else {
             s.setVisible(true);
             if (val == 3) {
@@ -407,7 +434,9 @@ public class Referee extends AbstractReferee {
     @Override
     public void gameTurn(int turn) {
         turnText.setText("TURN " + turn + " / " + MAX_TURNS);
-        fxExplosionPool.setVisible(false);
+        for (Sprite fx : fxExplosionPool) {
+            fx.setVisible(false);
+        }
         fxPushPool.setVisible(false);
 
         // Decrement cooldowns and reset turn commands
@@ -576,7 +605,12 @@ public class Referee extends AbstractReferee {
                     } else if ("WAIT".equals(act)) {
                         // Do nothing
                     } else if ("MSG".equals(act)) {
-                        unit.setMessage(joinRemaining(tokens, cursor));
+                        String mText = joinRemaining(tokens, cursor);
+                        if (mText.length() > 28) mText = mText.substring(0, 28);
+                        unit.setMessage(mText);
+                        if (player.getMessageText() != null) {
+                            player.getMessageText().setText(mText);
+                        }
                         cursor = tokens.length;
                     } else {
                         disqualifyPlayer(player, "unrecognized secondary action '" + act + "'");
@@ -587,7 +621,15 @@ public class Referee extends AbstractReferee {
                 if (cursor < tokens.length) {
                     String extra = tokens[cursor++].toUpperCase();
                     if ("MSG".equals(extra)) {
-                        unit.setMessage(joinRemaining(tokens, cursor));
+                        String mText = joinRemaining(tokens, cursor);
+                        if (mText.length() > 28) mText = mText.substring(0, 28);
+                        unit.setMessage(mText);
+                        if (player.getMessageText() != null) {
+                            player.getMessageText().setText(mText);
+                        }
+                    } else {
+                        disqualifyPlayer(player, "unexpected extra token '" + extra + "' in: " + line);
+                        return;
                     }
                 }
             } catch (NumberFormatException e) {
@@ -690,6 +732,11 @@ public class Referee extends AbstractReferee {
             }
             int tx = u.getActionTargetX();
             int ty = u.getActionTargetY();
+            if (!grid.inBounds(tx, ty)) {
+                gameManager.addToGameSummary(u.getOwner().getNicknameToken()
+                    + ": Unit " + u.getId() + " PUSH target (" + tx + "," + ty + ") is out of bounds.");
+                continue;
+            }
             int dist = Math.abs(u.getX() - tx) + Math.abs(u.getY() - ty);
             if (dist != 1) {
                 gameManager.addToGameSummary(u.getOwner().getNicknameToken()
@@ -761,6 +808,7 @@ public class Referee extends AbstractReferee {
             bombedCells.add(new int[]{u.getId(), tx, ty});
         }
 
+        int fxIdx = 0;
         for (int[] b : bombedCells) {
             int tx = b[1], ty = b[2];
             int current = grid.getTile(tx, ty);
@@ -768,9 +816,12 @@ public class Referee extends AbstractReferee {
                 grid.setTile(tx, ty, current - 1);
                 updateTileSprite(tx, ty);
 
-                fxExplosionPool.setX(cellCenterX(tx))
-                               .setY(cellCenterY(ty))
-                               .setVisible(true);
+                if (fxIdx < fxExplosionPool.size()) {
+                    fxExplosionPool.get(fxIdx++)
+                        .setX(cellCenterX(tx))
+                        .setY(cellCenterY(ty))
+                        .setVisible(true);
+                }
 
                 if (current - 1 == Grid.VOID) {
                     handleTileCollapsed(tx, ty, "bomb explosion");
@@ -783,6 +834,8 @@ public class Referee extends AbstractReferee {
         int layer = collapseLayer;
         int w = grid.getWidth();
         int h = grid.getHeight();
+        gameManager.addToGameSummary(GameManager.formatSuccessMessage(
+            "Chrono-Storm degrades outer ring (depth k=" + layer + ")!"));
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int edgeDepth = Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
@@ -801,8 +854,6 @@ public class Referee extends AbstractReferee {
                 }
             }
         }
-        gameManager.addToGameSummary(GameManager.formatSuccessMessage(
-            "Chrono-Storm degrades outer ring (depth k=" + layer + ")!"));
         collapseLayer++;
     }
 
@@ -904,14 +955,16 @@ public class Referee extends AbstractReferee {
             if (b.isActive()) activeBeacons++;
         }
 
-        // Mathematical victory check
-        int turnsLeft = MAX_TURNS - turn;
-        int maxGainPerTurn0 = activeBeacons * 2 + u0;
-        int maxGainPerTurn1 = activeBeacons * 2 + u1;
-        if (p0.getScore() > p1.getScore() + turnsLeft * maxGainPerTurn1) {
-            gameManager.endGame();
-        } else if (p1.getScore() > p0.getScore() + turnsLeft * maxGainPerTurn0) {
-            gameManager.endGame();
+        // Mathematical victory check (Wood 3 only, where units cannot be eliminated)
+        if (leagueLevel == 1) {
+            int turnsLeft = MAX_TURNS - turn;
+            int maxGainPerTurn0 = activeBeacons * 2 + u0;
+            int maxGainPerTurn1 = activeBeacons * 2 + u1;
+            if (p0.getScore() > p1.getScore() + turnsLeft * maxGainPerTurn1) {
+                gameManager.endGame();
+            } else if (p1.getScore() > p0.getScore() + turnsLeft * maxGainPerTurn0) {
+                gameManager.endGame();
+            }
         }
     }
 
