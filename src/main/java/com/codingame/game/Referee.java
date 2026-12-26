@@ -541,7 +541,12 @@ public class Referee extends AbstractReferee {
         List<Unit> myAliveUnits = player.getAliveUnits();
         for (int i = 0; i < myAliveUnits.size() && i < outputs.size(); i++) {
             Unit unit = myAliveUnits.get(i);
-            String line = outputs.get(i).trim();
+            String rawLine = outputs.get(i);
+            if (rawLine == null || rawLine.length() > 4096) {
+                disqualifyPlayer(player, "sent an overly long or null command line!");
+                return;
+            }
+            String line = rawLine.trim();
             if (line.isEmpty()) {
                 disqualifyPlayer(player, "sent an empty command line!");
                 return;
@@ -552,10 +557,10 @@ public class Referee extends AbstractReferee {
 
             try {
                 // Primary command: MOVE x y or WAIT
-                String cmd = tokens[cursor++].toUpperCase();
+                String cmd = tokens[cursor++].toUpperCase(java.util.Locale.ROOT);
                 if ("MOVE".equals(cmd)) {
                     if (cursor + 1 >= tokens.length) {
-                        disqualifyPlayer(player, "invalid MOVE syntax: " + line);
+                        disqualifyPlayer(player, "sent invalid MOVE syntax (expected MOVE x y)");
                         return;
                     }
                     int mx = Integer.parseInt(tokens[cursor++]);
@@ -569,16 +574,16 @@ public class Referee extends AbstractReferee {
                 } else if ("WAIT".equals(cmd)) {
                     unit.setMoveTarget(unit.getX(), unit.getY());
                 } else {
-                    disqualifyPlayer(player, "unrecognized command '" + cmd + "'");
+                    disqualifyPlayer(player, "sent an unrecognized command");
                     return;
                 }
 
                 // Optional secondary action: BOMB tx ty | PUSH tx ty | WAIT | MSG text
                 if (cursor < tokens.length) {
-                    String act = tokens[cursor++].toUpperCase();
+                    String act = tokens[cursor++].toUpperCase(java.util.Locale.ROOT);
                     if ("BOMB".equals(act)) {
                         if (cursor + 1 >= tokens.length) {
-                            disqualifyPlayer(player, "invalid BOMB syntax: " + line);
+                            disqualifyPlayer(player, "sent invalid BOMB syntax (expected BOMB x y)");
                             return;
                         }
                         int tx = Integer.parseInt(tokens[cursor++]);
@@ -591,7 +596,7 @@ public class Referee extends AbstractReferee {
                         }
                     } else if ("PUSH".equals(act)) {
                         if (cursor + 1 >= tokens.length) {
-                            disqualifyPlayer(player, "invalid PUSH syntax: " + line);
+                            disqualifyPlayer(player, "sent invalid PUSH syntax (expected PUSH x y)");
                             return;
                         }
                         int tx = Integer.parseInt(tokens[cursor++]);
@@ -605,7 +610,7 @@ public class Referee extends AbstractReferee {
                     } else if ("WAIT".equals(act)) {
                         // Do nothing
                     } else if ("MSG".equals(act)) {
-                        String mText = joinRemaining(tokens, cursor);
+                        String mText = joinRemaining(tokens, cursor).replaceAll("[^\\x20-\\x7E]", "");
                         if (mText.length() > 28) mText = mText.substring(0, 28);
                         unit.setMessage(mText);
                         if (player.getMessageText() != null) {
@@ -613,27 +618,27 @@ public class Referee extends AbstractReferee {
                         }
                         cursor = tokens.length;
                     } else {
-                        disqualifyPlayer(player, "unrecognized secondary action '" + act + "'");
+                        disqualifyPlayer(player, "sent an unrecognized secondary action");
                         return;
                     }
                 }
 
                 if (cursor < tokens.length) {
-                    String extra = tokens[cursor++].toUpperCase();
+                    String extra = tokens[cursor++].toUpperCase(java.util.Locale.ROOT);
                     if ("MSG".equals(extra)) {
-                        String mText = joinRemaining(tokens, cursor);
+                        String mText = joinRemaining(tokens, cursor).replaceAll("[^\\x20-\\x7E]", "");
                         if (mText.length() > 28) mText = mText.substring(0, 28);
                         unit.setMessage(mText);
                         if (player.getMessageText() != null) {
                             player.getMessageText().setText(mText);
                         }
                     } else {
-                        disqualifyPlayer(player, "unexpected extra token '" + extra + "' in: " + line);
+                        disqualifyPlayer(player, "sent unexpected extra tokens");
                         return;
                     }
                 }
             } catch (NumberFormatException e) {
-                disqualifyPlayer(player, "expected integer coordinates in '" + line + "'");
+                disqualifyPlayer(player, "sent non-integer coordinates");
                 return;
             }
         }
