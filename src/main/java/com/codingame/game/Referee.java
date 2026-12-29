@@ -321,9 +321,9 @@ public class Referee extends AbstractReferee {
                     .setZIndex(6);
             }
             graphicEntityModule.createRectangle()
-                .setX(960 - 330)
+                .setX(960 - 430)
                 .setY(1014)
-                .setWidth(660)
+                .setWidth(860)
                 .setHeight(52)
                 .setFillColor(0x0b1020)
                 .setAlpha(0.86)
@@ -568,8 +568,8 @@ public class Referee extends AbstractReferee {
                     if (grid.inBounds(mx, my)) {
                         unit.setMoveTarget(mx, my);
                     } else {
-                        gameManager.addToGameSummary(GameManager.formatErrorMessage(
-                            player.getNicknameToken() + ": unit " + unit.getId() + " MOVE out of bounds ignored."));
+                        gameManager.addToGameSummary(
+                            player.getNicknameToken() + ": unit " + unit.getId() + " MOVE out of bounds ignored.");
                     }
                 } else if ("WAIT".equals(cmd)) {
                     unit.setMoveTarget(unit.getX(), unit.getY());
@@ -761,7 +761,7 @@ public class Referee extends AbstractReferee {
         for (int[] eff : pushEffects) {
             Unit pusher = allUnits.get(eff[0]);
             Unit target = allUnits.get(eff[1]);
-            if (!target.isAlive()) continue;
+            if (!pusher.isAlive() || !target.isAlive()) continue;
             int nx = eff[2];
             int ny = eff[3];
 
@@ -839,8 +839,8 @@ public class Referee extends AbstractReferee {
         int layer = collapseLayer;
         int w = grid.getWidth();
         int h = grid.getHeight();
-        gameManager.addToGameSummary(GameManager.formatSuccessMessage(
-            "Chrono-Storm degrades outer ring (depth k=" + layer + ")!"));
+        gameManager.addToGameSummary(
+            "Chrono-Storm degrades outer ring (depth k=" + layer + ")!");
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int edgeDepth = Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
@@ -952,24 +952,6 @@ public class Referee extends AbstractReferee {
             }
             refreshGraphics();
             gameManager.endGame();
-            return;
-        }
-
-        int activeBeacons = 0;
-        for (Beacon b : grid.getBeacons()) {
-            if (b.isActive()) activeBeacons++;
-        }
-
-        // Mathematical victory check (Wood 3 only, where units cannot be eliminated)
-        if (leagueLevel == 1) {
-            int turnsLeft = MAX_TURNS - turn;
-            int maxGainPerTurn0 = activeBeacons * 2 + u0;
-            int maxGainPerTurn1 = activeBeacons * 2 + u1;
-            if (p0.getScore() > p1.getScore() + turnsLeft * maxGainPerTurn1) {
-                gameManager.endGame();
-            } else if (p1.getScore() > p0.getScore() + turnsLeft * maxGainPerTurn0) {
-                gameManager.endGame();
-            }
         }
     }
 

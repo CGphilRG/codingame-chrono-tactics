@@ -32,16 +32,16 @@
             <li>Si elle est poussée dans le vide (<const>0</const>) ou hors de la grille, l'unité poussée est <b>éliminée</b>. Si elle appartenait à l'adversaire, le pousseur gagne <b>+<const>15</const> points bonus</b> !</li>
             <li>Si elle est poussée contre un pilier (<const>#</const>) ou une autre unité, la cible reste sur place et son <var>cooldown</var> augmente de <const>2</const> (étourdie).</li>
           </ul>
-          Comme toutes les poussées sont validées avant l'application des effets, si deux unités adjacentes se poussent mutuellement au même tour, les deux poussées sont exécutées (et si l'une heurte un obstacle, son <var>cooldown</var> passe de <const>2</const> à <const>4</const>).
+          Si deux unités adjacentes se poussent mutuellement au même tour, les deux poussées sont exécutées car toutes les poussées sont validées avant l'application des effets (le <action>PUSH</action> validé d'une unité survivante est tout de même exécuté même si une poussée antérieure l'a déplacée ou étourdie, l'étourdissement ne faisant qu'augmenter son <var>cooldown</var>). Si l'une heurte un obstacle, son <var>cooldown</var> passe de <const>2</const> à <const>4</const>. En revanche, si une unité est éliminée pendant l'étape 3 avant l'exécution de son propre <action>PUSH</action>, celui-ci est annulé (et toute unité éliminée pendant l'étape 3 voit également son <action>BOMB</action> de l'étape 4 annulé).
         </li>
         <li><b>Démolition de Case (<action>BOMB</action> <var>tx</var> <var>ty</var>) :</b> Si <var>cooldown</var> vaut <const>0</const> et que la distance de Manhattan de l'unité agissante vers (<var>tx</var>, <var>ty</var>) vaut <const>1</const> ou <const>2</const>, réduit de <const>1</const> l'intégrité de la case (<var>tx</var>, <var>ty</var>) et passe le <var>cooldown</var> de l'unité à <const>2</const>. Si plusieurs unités bombardent la même case au même tour, les réductions d'intégrité se cumulent. Si l'intégrité tombe à <const>0</const>, la case s'effondre dans le vide : toute balise dessus est détruite et toute unité qui s'y trouve est <b>éliminée</b> !</li>
-        <li><b>Tempête Temporelle (Effondrement Annulaire) :</b> Tous les <const>20</const> tours (à partir du tour <const>20</const>), l'anneau extérieur actif de l'arène se dégrade. Un anneau de profondeur <var>k</var> regroupe toutes les cases telles que <const>min(x, width - 1 - x, y, height - 1 - y) = k</const>, en commençant à <var>k</var> = <const>0</const> au tour <const>20</const> puis en augmentant de <const>1</const> tous les <const>20</const> tours jusqu'à <var>k</var> = <const>min(width, height) / 2 - 2</const> (<const>3</const> vagues pour hauteur <const>9</const>, <const>4</const> vagues pour hauteur <const>11</const>, et <const>5</const> vagues jusqu'au tour <const>100</const> sur <const>13</const>&times;<const>13</const>, en préservant toujours un sanctuaire central d'au moins <const>3</const>&times;<const>3</const> cases). Sur cet anneau :
+        <li><b>Tempête Temporelle (Effondrement Annulaire) :</b> Tous les <const>20</const> tours (à partir du tour <const>20</const>), l'anneau extérieur actif de l'arène se dégrade. Un anneau de profondeur <var>k</var> regroupe toutes les cases telles que <const>min(x, width - 1 - x, y, height - 1 - y) = k</const>, en commençant à <var>k</var> = <const>0</const> au tour <const>20</const> puis en augmentant de <const>1</const> tous les <const>20</const> tours jusqu'à <var>k</var> = <const>height / 2 - 2</const> (<const>3</const> vagues pour hauteur <const>9</const>, <const>4</const> vagues pour hauteur <const>11</const>, et <const>5</const> vagues jusqu'au tour <const>100</const> sur <const>13</const>&times;<const>13</const>, en préservant toujours un sanctuaire central d'au moins <const>3</const>&times;<const>3</const> cases). Sur cet anneau :
           <ul>
             <li>Chaque case praticable (<const>1</const>&ndash;<const>3</const>) perd <const>1</const> point d'intégrité et s'effondre dans le vide (<const>0</const>) si elle atteint <const>0</const>.</li>
             <li>Chaque pilier (<const>#</const>) est fissuré par la tempête et devient une case praticable d'intégrité <const>1</const>.</li>
           </ul>
         </li>
-        <li><b>Capture des Balises &amp; Score :</b> Une unité située sur une Chrono-Balise active la capture pour son propriétaire. Une fois capturée, la balise reste sous le contrôle de ce joueur même lorsque l'unité quitte la case, jusqu'à ce qu'une unité adverse s'y arrête (transférant le contrôle) ou que la case s'effondre dans le vide. À la fin de chaque tour, chaque joueur gagne :
+        <li><b>Capture des Balises &amp; Score :</b> À la fin de chaque tour, une unité située sur une Chrono-Balise active la capture pour son propriétaire. Une fois capturée, la balise reste sous le contrôle de ce joueur même lorsque l'unité quitte la case, jusqu'à ce qu'une unité adverse s'y arrête (transférant le contrôle) ou que la case s'effondre dans le vide. À la fin de chaque tour, chaque joueur gagne :
           <ul>
             <li><b>+<const>2</const> points</b> par Chrono-Balise contrôlée,</li>
             <li><b>+<const>1</const> point</b> par unité en vie.</li>
@@ -49,7 +49,9 @@
           Si toutes les unités d'un joueur sont éliminées, la partie s'arrête immédiatement et le survivant reçoit <b>+<const>20</const> points bonus</b> par unité encore en vie.
         </li>
       </ol>
-      <p><b>Actions inexécutables :</b> Les actions syntaxiquement valides qui ne peuvent pas être exécutées n'entraînent pas la défaite :</p>
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 10px">Actions inexécutables</h3>
+      <p>Chaque ligne d'unité accepte au maximum une commande de déplacement et une action spéciale facultative ; soumettre plusieurs commandes de déplacement ou plusieurs actions spéciales sur une même ligne est une erreur de syntaxe qui entraîne la défaite.</p>
+      <p>Les actions syntaxiquement valides qui ne peuvent pas être exécutées n'entraînent pas la défaite :</p>
       <ul>
         <li><action>MOVE</action> hors de la grille, vers une case vide (<const>0</const>) ou un pilier (<const>#</const>) adjacent, ou vers une case occupée par une unité alliée ou adverse qui ne libère pas la case : ignoré (l'unité reste sur place).</li>
         <li><action>BOMB</action> avec <var>cooldown</var> &gt; <const>0</const>, hors de la grille ou hors de la distance de Manhattan <const>1</const>&ndash;<const>2</const> : ignoré (ne déclenche pas la recharge). Cibler un pilier (<const>#</const>) ou une case vide (<const>0</const>) à portée avec <var>cooldown</var> = <const>0</const> n'a aucun effet sur la case, mais passe tout de même le <var>cooldown</var> à <const>2</const>.</li>
@@ -145,7 +147,7 @@
   <div class="statement-section statement-examples">
     <h1><span class="icon icon-example">&nbsp;</span><span>Code Source</span></h1>
     <div class="statement-examples-text">
-      <p>Le code source complet de l'arbitre (Referee), du viewer et des bots de référence est disponible sur GitHub :
+      <p>Le code source de l'arbitre (Referee) et du viewer est disponible sur GitHub :
         <a href="https://github.com/CGphilRG/codingame-chrono-tactics" target="_blank" rel="noopener noreferrer">https://github.com/CGphilRG/codingame-chrono-tactics</a>
       </p>
     </div>

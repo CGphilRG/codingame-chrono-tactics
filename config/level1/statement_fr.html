@@ -27,14 +27,16 @@
       <h3 style="font-size: 16px; font-weight: 700; padding-top: 10px">Ordre de Résolution d'un Tour</h3>
       <ol>
         <li><b>Déplacement Simultané (<action>MOVE</action> <var>x</var> <var>y</var> ou <action>WAIT</action>) :</b> Chaque unité avance de <const>1</const> case orthogonalement le long du plus court chemin praticable vers (<var>x</var>, <var>y</var>), sans jamais entrer volontairement sur une case vide (<const>0</const>) ou un pilier (<const>#</const>). Si deux unités tentent d'entrer sur la même case ou d'échanger leurs positions, ou si le pas d'une unité est bloqué par une unité immobile, les unités bloquées restent sur place.</li>
-        <li><b>Capture des Balises &amp; Score :</b> Une unité située sur une Chrono-Balise active la capture pour son propriétaire. Une fois capturée, la balise reste sous le contrôle de ce joueur même lorsque l'unité quitte la case, jusqu'à ce qu'une unité adverse s'y arrête (transférant le contrôle). À la fin de chaque tour, chaque joueur gagne :
+        <li><b>Capture des Balises &amp; Score :</b> À la fin de chaque tour, une unité située sur une Chrono-Balise active la capture pour son propriétaire. Une fois capturée, la balise reste sous le contrôle de ce joueur même lorsque l'unité quitte la case, jusqu'à ce qu'une unité adverse s'y arrête (transférant le contrôle). À la fin de chaque tour, chaque joueur gagne :
           <ul>
             <li><b>+<const>2</const> points</b> par Chrono-Balise contrôlée,</li>
             <li><b>+<const>1</const> point</b> par unité en vie.</li>
           </ul>
         </li>
       </ol>
-      <p><b>Actions inexécutables :</b> Les actions syntaxiquement valides qui ne peuvent pas être exécutées n'entraînent pas la défaite :</p>
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 10px">Actions inexécutables</h3>
+      <p>Chaque ligne d'unité accepte au maximum une commande de déplacement et une action spéciale facultative ; soumettre plusieurs commandes de déplacement ou plusieurs actions spéciales sur une même ligne est une erreur de syntaxe qui entraîne la défaite.</p>
+      <p>Les actions syntaxiquement valides qui ne peuvent pas être exécutées n'entraînent pas la défaite :</p>
       <ul>
         <li><action>MOVE</action> hors de la grille, vers une case vide (<const>0</const>) ou un pilier (<const>#</const>) adjacent, ou vers une case occupée par une unité alliée ou adverse qui ne libère pas la case : ignoré (l'unité reste sur place).</li>
       </ul>
@@ -123,7 +125,7 @@
   <div class="statement-section statement-examples">
     <h1><span class="icon icon-example">&nbsp;</span><span>Code Source</span></h1>
     <div class="statement-examples-text">
-      <p>Le code source complet de l'arbitre (Referee), du viewer et des bots de référence est disponible sur GitHub :
+      <p>Le code source de l'arbitre (Referee) et du viewer est disponible sur GitHub :
         <a href="https://github.com/CGphilRG/codingame-chrono-tactics" target="_blank" rel="noopener noreferrer">https://github.com/CGphilRG/codingame-chrono-tactics</a>
       </p>
     </div>

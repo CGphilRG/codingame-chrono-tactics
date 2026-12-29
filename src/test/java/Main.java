@@ -14,6 +14,10 @@ public class Main {
             runBatchSimulation();
             return;
         }
+        if (args.length > 1 && "--export-demo".equals(args[0])) {
+            exportDemo(args[1]);
+            return;
+        }
         if (!ensureSystemClasspath(args)) {
             return;
         }
@@ -81,6 +85,30 @@ public class Main {
             }
             System.out.printf("==> League %d Summary: TacticalAI Wins=%d, GreedyBoss Wins=%d, Draws=%d%n%n",
                 league, p0Wins, p1Wins, draws);
+        }
+    }
+
+    private static void exportDemo(String outFile) {
+        try {
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            java.lang.reflect.Field f = com.codingame.gameengine.module.entities.GraphicEntityModule.class
+                .getDeclaredField("ENTITY_COUNT");
+            f.setAccessible(true);
+            f.setInt(null, 0);
+
+            MultiplayerGameRunner runner = new MultiplayerGameRunner();
+            runner.setLeagueLevel(3);
+            runner.setSeed(3001L);
+            runner.addAgent(Agent1.class, "TacticalAI");
+            runner.addAgent(Agent2.class, "GreedyBoss");
+            GameResult result = runner.simulate();
+
+            String js = "export const demo = \n" + gson.toJson(result) + "\n";
+            java.nio.file.Files.writeString(java.nio.file.Paths.get(outFile), js);
+            System.out.println("Exported demo.js to " + outFile + " (" + result.views.size() + " frames, scores=" + result.scores + ")");
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.exit(1);
         }
     }
 }
