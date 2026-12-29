@@ -52,12 +52,23 @@
       <ol>
         <li><b>Déplacement Simultané (<action>MOVE</action> <var>x</var> <var>y</var> ou <action>WAIT</action>) :</b> Chaque unité avance de <const>1</const> case orthogonalement le long du plus court chemin praticable vers (<var>x</var>, <var>y</var>), sans jamais entrer volontairement sur une case vide (<const>0</const>) ou un pilier (<const>#</const>). Si deux unités tentent d'entrer sur la même case ou d'échanger leurs positions, ou si le pas d'une unité est bloqué par une unité immobile, les unités bloquées restent sur place.</li>
         <!-- BEGIN level3 -->
-        <li><b>Poussée Tactique (<action>PUSH</action> <var>tx</var> <var>ty</var>) :</b> Toutes les commandes <action>PUSH</action> sont d'abord validées sur les positions post-déplacement (en vérifiant <var>cooldown</var> = <const>0</const> et que (<var>tx</var>, <var>ty</var>) est orthogonalement adjacente à l'unité agissante, soit une distance de Manhattan de <const>1</const>), et chaque pousseur valide voit immédiatement son <var>cooldown</var> passer à <const>2</const>. Les poussées enregistrées sont ensuite exécutées dans l'ordre des identifiants d'unités (unités du Joueur 0, puis du Joueur 1). Toute unité en (<var>tx</var>, <var>ty</var>) &mdash; alliée ou adverse (pousser un allié permet de le déplacer d'une case supplémentaire dans le même tour) &mdash; est repoussée de <const>1</const> case dans la direction de la poussée :
+        <li><b>Poussée Tactique (<action>PUSH</action> <var>tx</var> <var>ty</var>) :</b> Toutes les commandes <action>PUSH</action> sont d'abord validées sur les positions post-déplacement (en vérifiant <var>cooldown</var> = <const>0</const> et que (<var>tx</var>, <var>ty</var>) est orthogonalement adjacente à l'unité agissante, soit une distance de Manhattan de <const>1</const>), et chaque pousseur valide voit immédiatement son <var>cooldown</var> passer à <const>2</const>.
+          <br>Pour chaque <action>PUSH</action> valide ciblant une unité, la cible et les coordonnées de sa destination sont déterminées lors de la validation :
           <ul>
-            <li>Si elle est poussée dans le vide (<const>0</const>) ou hors de la grille, l'unité poussée est <b>éliminée</b>. Si elle appartenait à l'adversaire, le pousseur gagne <b>+<const>15</const> points bonus</b> !</li>
-            <li>Si elle est poussée contre un pilier (<const>#</const>) ou une autre unité, la cible reste sur place et son <var>cooldown</var> augmente de <const>2</const> (étourdie).</li>
+            <li>La cible est l'unité alliée ou adverse située en (<var>tx</var>, <var>ty</var>).</li>
+            <li>La destination se trouve à <const>1</const> case au-delà de la cible, dans la direction allant du pousseur vers la cible.</li>
           </ul>
-          Si deux unités adjacentes se poussent mutuellement au même tour, les deux poussées sont exécutées car toutes les poussées sont validées avant l'application des effets (le <action>PUSH</action> validé d'une unité survivante est tout de même exécuté même si une poussée antérieure l'a déplacée ou étourdie, l'étourdissement ne faisant qu'augmenter son <var>cooldown</var>). Si l'une heurte un obstacle, son <var>cooldown</var> passe de <const>2</const> à <const>4</const>. En revanche, si une unité est éliminée pendant l'étape 3 avant l'exécution de son propre <action>PUSH</action>, celui-ci est annulé (et toute unité éliminée pendant l'étape 3 voit également son <action>BOMB</action> de l'étape 4 annulé).
+          Les poussées validées sont ensuite exécutées dans l'ordre des identifiants des unités pousseuses (unités du Joueur 0, puis du Joueur 1). Cependant :
+          <ul>
+            <li>Si une unité agissante a été éliminée avant d'exécuter sa propre action spéciale (<action>PUSH</action>, ou <action>BOMB</action> à l'étape suivante), cette action est annulée.</li>
+            <li>Si la cible a été éliminée avant l'exécution du <action>PUSH</action>, celui-ci est annulé.</li>
+          </ul>
+          Chaque <action>PUSH</action> agit sur sa cible et utilise la destination déterminée lors de la validation, même si le pousseur ou la cible se sont déplacés entre-temps. Trois issues sont possibles :
+          <ul>
+            <li>Si elle est poussée contre un pilier (<const>#</const>) ou une autre unité, la cible reste sur place et son <var>cooldown</var> augmente de <const>2</const>.</li>
+            <li>Si elle est poussée dans le vide (<const>0</const>) ou hors de la grille, la cible est <b>éliminée</b>. Si elle appartenait à l'adversaire, le pousseur gagne <b>+<const>15</const> points bonus</b> !</li>
+            <li>Sinon, la cible est déplacée vers sa destination.</li>
+          </ul>
         </li>
         <!-- END -->
         <!-- BEGIN level2 level3 -->

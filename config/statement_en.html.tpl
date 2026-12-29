@@ -53,12 +53,23 @@
         <li><b>Cooldown Tick:</b> At the start of each turn, every alive unit with <var>cooldown</var> &gt; <const>0</const> has its <var>cooldown</var> decreased by <const>1</const>. Cooldowns newly set during the turn do not decrease until the following turn.</li>
         <li><b>Simultaneous Movement (<action>MOVE</action> <var>x</var> <var>y</var> or <action>WAIT</action>):</b> Each unit takes <const>1</const> orthogonal step along the shortest walkable path toward (<var>x</var>, <var>y</var>), never voluntarily stepping onto void (<const>0</const>) or pillar (<const>#</const>) tiles. If two units attempt to enter the same tile or swap positions, or if a unit attempts to enter a tile occupied by a stationary unit, the movements are cancelled.</li>
         <!-- BEGIN level3 -->
-        <li><b>Tactical Push (<action>PUSH</action> <var>tx</var> <var>ty</var>):</b> All <action>PUSH</action> commands are first validated against post-movement positions, checking that <var>cooldown</var> = <const>0</const> and that (<var>tx</var>, <var>ty</var>) is orthogonally adjacent to the acting unit (i.e. Manhattan distance <const>1</const>). Every valid pusher immediately has its <var>cooldown</var> set to <const>2</const>. Validated pushes are then executed in pushing unit ID order (Player 0's units, then Player 1's units). Any unit at (<var>tx</var>, <var>ty</var>), whether friendly or opposing, is pushed <const>1</const> tile away in the pushing direction. Pushing a friendly unit can therefore move it an extra tile in the same turn.
+        <li><b>Tactical Push (<action>PUSH</action> <var>tx</var> <var>ty</var>):</b> All <action>PUSH</action> commands are first validated against post-movement positions, checking that <var>cooldown</var> = <const>0</const> and that (<var>tx</var>, <var>ty</var>) is orthogonally adjacent to the acting unit (i.e. Manhattan distance <const>1</const>). Every valid pusher immediately has its <var>cooldown</var> set to <const>2</const>.
+          <br>For each valid <action>PUSH</action> targeting a unit, the target and its destination coordinates are determined during validation:
           <ul>
-            <li>If pushed into the void (<const>0</const>) or outside the grid, the pushed unit is <b>eliminated</b>. If it belonged to the opponent, the pusher gains <b>+<const>15</const> bonus points</b>!</li>
-            <li>If pushed into a pillar (<const>#</const>) or another unit, the target stays in place and its <var>cooldown</var> increases by <const>2</const> (stunned).</li>
+            <li>The target is the friendly or opposing unit on (<var>tx</var>, <var>ty</var>).</li>
+            <li>The destination is <const>1</const> tile beyond the target, in the direction from the pushing unit to the target.</li>
           </ul>
-          If two adjacent units push each other on the same turn, both pushes are executed because all pushes are validated before effects are applied (a surviving unit's validated <action>PUSH</action> still executes even if an earlier push displaced or stunned it, as being stunned only increases <var>cooldown</var>). If either is slammed into an obstacle, its <var>cooldown</var> increases from <const>2</const> to <const>4</const>. However, if a unit is eliminated during Step 3 before its own <action>PUSH</action> executes, its <action>PUSH</action> is cancelled (and any unit eliminated during Step 3 also has its Step 4 <action>BOMB</action> cancelled).
+          Validated pushes are then executed in pushing unit ID order (Player 0's units, then Player 1's units). However:
+          <ul>
+            <li>If an acting unit has been eliminated before executing its own special action (<action>PUSH</action>, or <action>BOMB</action> in the next step), that action is cancelled.</li>
+            <li>If the target has been eliminated before the <action>PUSH</action> is executed, the <action>PUSH</action> is cancelled.</li>
+          </ul>
+          Each <action>PUSH</action> acts on its target and uses its destination determined during validation, even if the pushing unit or target has since moved. There are three possible outcomes:
+          <ul>
+            <li>If pushed into a pillar (<const>#</const>) or another unit, the target stays in place and its <var>cooldown</var> increases by <const>2</const>.</li>
+            <li>If pushed into the void (<const>0</const>) or outside the grid, the target is <b>eliminated</b>. If it belonged to the opponent, the pusher gains <b>+<const>15</const> bonus points</b>!</li>
+            <li>Otherwise, the target is moved to its destination.</li>
+          </ul>
         </li>
         <!-- END -->
         <!-- BEGIN level2 level3 -->
